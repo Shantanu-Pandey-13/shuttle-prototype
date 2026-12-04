@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart & Organised Shuttle Service – P05 Prototype</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="phone">
+  <header>
+    <small>INT335 · P05 · WAITING FOR THE SHUTTLE</small>
+    <h1>Smart &amp; Organised Shuttle Service</h1>
+  </header>
+  <div class="banner">⚠ Prototype: all routes, stops and timings are <b>SAMPLE DATA</b>, not the actual LPU schedule.</div>
+
+  <main>
+    <!-- HOME -->
+    <section class="screen active" id="home">
+      <h2>What do you need?</h2>
+      <button class="tile" onclick="go('routes')"><span class="ic">🗺️</span><div><b>Routes &amp; Stops</b><span>Choose route, see stops &amp; timetable</span></div></button>
+      <button class="tile" onclick="go('status')"><span class="ic">🕒</span><div><b>Next Shuttle / Delay Status</b><span>Check next scheduled trip &amp; latest notice</span></div></button>
+      <button class="tile" onclick="go('feedback')"><span class="ic">💬</span><div><b>Report an Issue</b><span>Delay, crowding or missed trip</span></div></button>
+      <button class="tile" onclick="go('staff')"><span class="ic">📊</span><div><b>Transport Team View</b><span>Recurring issues summary</span></div></button>
+      <div class="card"><div class="muted">Tip for the stop: a QR code on the stop sign opens this page, so students can check timings and report issues without installing anything.</div></div>
+    </section>
+
+    <!-- ROUTES -->
+    <section class="screen" id="routes">
+      <h2>Routes &amp; Stops</h2>
+      <label for="routeSel">Select route</label>
+      <select id="routeSel" onchange="renderRoute()"></select>
+      <div class="card"><b id="routeName"></b><p class="muted" id="routeStops" style="margin-top:6px"></p></div>
+      <div class="card">
+        <label>Timetable (sample)</label>
+        <table><thead><tr><th>Trip</th><th>Departs</th><th>Type</th></tr></thead><tbody id="ttBody"></tbody></table>
+        <p class="muted" style="margin-top:8px">Highlighted row = next scheduled trip.</p>
+      </div>
+      <button class="btn" onclick="go('status')">Check next shuttle</button>
+    </section>
+
+    <!-- STATUS -->
+    <section class="screen" id="status">
+      <h2>Next Shuttle</h2>
+      <label for="routeSel2">Route</label>
+      <select id="routeSel2" onchange="syncRoute(this.value)"></select>
+      <div class="card">
+        <div class="muted">Next scheduled trip</div>
+        <div class="big" id="nextTime">--:--</div>
+        <div class="muted" id="nextIn" style="margin-bottom:10px"></div>
+        <div id="statusPill" class="status ok">✔ On time</div>
+        <p class="muted" style="margin-top:10px" id="statusNote"></p>
+        <p class="muted" style="margin-top:6px">Last updated: <b id="updated">--</b></p>
+      </div>
+      <div class="card">
+        <label>Crowd level (sample)</label>
+        <div id="crowdText" style="font-weight:700;margin-bottom:4px"></div>
+        <div class="bar"><i id="crowdBar" style="width:30%"></i></div>
+        <p class="muted">Shown only when verified by transport staff. Level is written as text too, so colour is never the only cue.</p>
+      </div>
+      <div class="card">
+        <label>Demo control – simulate a staff update</label>
+        <div class="row">
+          <button class="btn" onclick="setStatus('ok')">On time</button>
+          <button class="btn alt" onclick="setStatus('warn')">Delayed</button>
+        </div>
+        <div style="height:8px"></div>
+        <button class="btn" style="background:#B3261E" onclick="setStatus('bad')">Full / Crowded</button>
+      </div>
+      <button class="btn" onclick="renderRoute();go('routes')" style="margin-bottom:8px">View full timetable</button>
+      <button class="btn alt" onclick="go('feedback')">Report an issue</button>
+    </section>
+
+    <!-- FEEDBACK -->
+    <section class="screen" id="feedback">
+      <h2>Report an Issue</h2>
+      <div class="ok-msg" id="okMsg" role="status">✔ Thank you! Your report was sent to the transport team (demo).</div>
+      <label>What happened?</label>
+      <div id="issueChips">
+        <span class="chip sel" data-v="Delay" tabindex="0">⏱ Delay</span>
+        <span class="chip" data-v="Crowding" tabindex="0">👥 Crowding</span>
+        <span class="chip" data-v="Missed trip" tabindex="0">🚫 Missed trip</span>
+        <span class="chip" data-v="Other" tabindex="0">… Other</span>
+      </div>
+      <label for="fbRoute">Route</label>
+      <select id="fbRoute"></select>
+      <label for="fbStop">Stop</label>
+      <select id="fbStop"></select>
+      <label for="fbNote">Short note (optional)</label>
+      <textarea id="fbNote" maxlength="200" placeholder="e.g. Shuttle was 15 minutes late"></textarea>
+      <button class="btn alt" onclick="submitFb()">Submit feedback</button>
+    </section>
+
+    <!-- STAFF -->
+    <section class="screen" id="staff">
+      <h2>Transport Team View</h2>
+      <p class="muted" style="margin-bottom:10px">Summary of reports submitted in this demo, grouped by issue and route, so recurring problems are easy to spot.</p>
+      <div class="card"><label>Reports by issue</label><div id="byIssue"></div></div>
+      <div class="card"><label>Reports by route</label><div id="byRoute"></div></div>
+      <div class="card"><label>Latest reports</label><div id="latest" class="muted">No reports yet.</div></div>
+      <button class="btn" onclick="clearFb()" style="background:#5C6B82">Clear demo data</button>
+    </section>
+  </main>
+
+  <nav class="nav" aria-label="Main">
+    <button data-s="home" class="active" onclick="go('home')"><span class="i">🏠</span>Home</button>
+    <button data-s="routes" onclick="go('routes')"><span class="i">🗺️</span>Routes</button>
+    <button data-s="status" onclick="go('status')"><span class="i">🕒</span>Status</button>
+    <button data-s="feedback" onclick="go('feedback')"><span class="i">💬</span>Feedback</button>
+  </nav>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
